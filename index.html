@@ -4,26 +4,88 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/x-icon" href="img/logo.jfif">
-    <title>Tictactoe Game</title>
+    <title>Tic Tac Toe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style/styles.css">
 </head>
 <body>
-      <div id="gameContainer">
-    <h1>Tic Tac Toe</h1>
-    <div id="cellContainer">
-      <div cellIndex="0" class="cell"></div>
-      <div cellIndex="1" class="cell"></div>
-      <div cellIndex="2" class="cell"></div>
-      <div cellIndex="3" class="cell"></div>
-      <div cellIndex="4" class="cell"></div>
-      <div cellIndex="5" class="cell"></div>
-      <div cellIndex="6" class="cell"></div>
-      <div cellIndex="7" class="cell"></div>
-      <div cellIndex="8" class="cell"></div>
-    </div>
-    <h2 id="statusText"></h2>
-    <button class="btn" id="restartBtn">RESTART</button>
-  </div>
+    <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <main class="app">
+        <header class="brand">
+            <img class="brand-logo" src="img/logo.jfif" alt="Tic Tac Toe logo">
+            <div>
+                <p class="eyebrow">Modern classic</p>
+                <h1>Tic Tac Toe</h1>
+            </div>
+        </header>
+
+        <section id="modeScreen" class="panel mode-screen" aria-labelledby="modeTitle">
+            <h2 id="modeTitle">Choose a game mode</h2>
+            <p class="mode-copy">Play a friend on the same device, or challenge the computer.</p>
+
+            <div class="mode-grid">
+                <button class="mode-card" id="pvpBtn" type="button">
+                    <span class="mode-icon" aria-hidden="true">
+                        <span class="mark mark-x">X</span>
+                        <span class="mark mark-o">O</span>
+                    </span>
+                    <span class="mode-name">User vs User</span>
+                    <span class="mode-desc">Two players take turns until someone wins.</span>
+                </button>
+
+                <button class="mode-card" id="pvcBtn" type="button">
+                    <span class="mode-icon mode-icon-ai" aria-hidden="true">
+                        <span class="mark mark-x">X</span>
+                        <span class="ai-chip">AI</span>
+                    </span>
+                    <span class="mode-name">User vs Computer</span>
+                    <span class="mode-desc">You play X. The computer plays until someone wins.</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="gameScreen" class="panel game-screen" hidden aria-labelledby="statusText">
+            <div class="game-top">
+                <button class="ghost-btn" id="backBtn" type="button">Modes</button>
+                <p class="mode-pill" id="modeLabel">User vs User</p>
+            </div>
+
+            <div class="scoreboard" aria-label="Scoreboard">
+                <div class="score-card score-x">
+                    <span class="score-label" id="scoreXLabel">Player X</span>
+                    <strong id="scoreX">0</strong>
+                </div>
+                <div class="score-card score-o">
+                    <span class="score-label" id="scoreOLabel">Player O</span>
+                    <strong id="scoreO">0</strong>
+                </div>
+            </div>
+
+            <h2 id="statusText">X's turn</h2>
+            <p class="rule-hint">Each player keeps 3 marks. The oldest mark fades, then disappears on the next turn.</p>
+
+            <div id="cellContainer" class="board" role="grid" aria-label="Tic Tac Toe board">
+                <button type="button" class="cell" data-index="0" aria-label="Cell 1"></button>
+                <button type="button" class="cell" data-index="1" aria-label="Cell 2"></button>
+                <button type="button" class="cell" data-index="2" aria-label="Cell 3"></button>
+                <button type="button" class="cell" data-index="3" aria-label="Cell 4"></button>
+                <button type="button" class="cell" data-index="4" aria-label="Cell 5"></button>
+                <button type="button" class="cell" data-index="5" aria-label="Cell 6"></button>
+                <button type="button" class="cell" data-index="6" aria-label="Cell 7"></button>
+                <button type="button" class="cell" data-index="7" aria-label="Cell 8"></button>
+                <button type="button" class="cell" data-index="8" aria-label="Cell 9"></button>
+            </div>
+
+            <div class="actions">
+                <button class="btn" id="restartBtn" type="button">New round</button>
+            </div>
+        </section>
+    </main>
 
     <script src="script/script.js"></script>
 </body>
