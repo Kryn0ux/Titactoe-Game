@@ -47,6 +47,38 @@
                     <span class="mode-desc">You play X. The computer plays until someone wins.</span>
                 </button>
             </div>
+
+            <section class="leaderboard" aria-labelledby="leaderboardTitle">
+                <div class="leaderboard-head">
+                    <h3 id="leaderboardTitle">Top 5 winners</h3>
+                    <p>Saved on this device</p>
+                </div>
+                <ol id="leaderboardList" class="leaderboard-list"></ol>
+                <p id="leaderboardEmpty" class="leaderboard-empty">No wins recorded yet. Play a match to appear here.</p>
+            </section>
+        </section>
+
+        <section id="nameScreen" class="panel name-screen" hidden aria-labelledby="nameTitle">
+            <div class="game-top">
+                <button class="ghost-btn" id="nameBackBtn" type="button">Modes</button>
+                <p class="mode-pill">User vs User</p>
+            </div>
+
+            <h2 id="nameTitle">Name the players</h2>
+            <p class="mode-copy">Give each player a name so turns and wins feel more real.</p>
+
+            <form id="nameForm" class="name-form">
+                <label class="name-field name-field-x">
+                    <span>Player X</span>
+                    <input id="nameXInput" type="text" maxlength="16" autocomplete="off" placeholder="Player X">
+                </label>
+                <label class="name-field name-field-o">
+                    <span>Player O</span>
+                    <input id="nameOInput" type="text" maxlength="16" autocomplete="off" placeholder="Player O">
+                </label>
+                <p id="nameError" class="name-error" hidden>Please enter a name for both players.</p>
+                <button class="btn" type="submit">Start match</button>
+            </form>
         </section>
 
         <section id="gameScreen" class="panel game-screen" hidden aria-labelledby="statusText">
@@ -81,7 +113,24 @@
                 <button type="button" class="cell" data-index="8" aria-label="Cell 9"></button>
             </div>
 
+            <form id="renameForm" class="rename-form" hidden>
+                <label class="name-field name-field-x">
+                    <span>Player X</span>
+                    <input id="renameXInput" type="text" maxlength="16" autocomplete="off">
+                </label>
+                <label class="name-field name-field-o">
+                    <span>Player O</span>
+                    <input id="renameOInput" type="text" maxlength="16" autocomplete="off">
+                </label>
+                <p id="renameError" class="name-error" hidden>Please enter a name for both players.</p>
+                <div class="rename-actions">
+                    <button class="ghost-btn" id="cancelRenameBtn" type="button">Cancel</button>
+                    <button class="btn" type="submit">Save names</button>
+                </div>
+            </form>
+
             <div class="actions">
+                <button class="ghost-btn" id="changeNamesBtn" type="button" hidden>Change names</button>
                 <button class="btn" id="restartBtn" type="button">New round</button>
             </div>
         </section>

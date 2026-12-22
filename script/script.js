@@ -5,6 +5,7 @@ const backBtn = document.querySelector("#backBtn");
 const pvpBtn = document.querySelector("#pvpBtn");
 const pvcBtn = document.querySelector("#pvcBtn");
 const modeScreen = document.querySelector("#modeScreen");
+const nameScreen = document.querySelector("#nameScreen");
 const gameScreen = document.querySelector("#gameScreen");
 const modeLabel = document.querySelector("#modeLabel");
 const scoreXLabel = document.querySelector("#scoreXLabel");
@@ -12,6 +13,19 @@ const scoreOLabel = document.querySelector("#scoreOLabel");
 const scoreXEl = document.querySelector("#scoreX");
 const scoreOEl = document.querySelector("#scoreO");
 const boardEl = document.querySelector("#cellContainer");
+const nameForm = document.querySelector("#nameForm");
+const nameXInput = document.querySelector("#nameXInput");
+const nameOInput = document.querySelector("#nameOInput");
+const nameError = document.querySelector("#nameError");
+const nameBackBtn = document.querySelector("#nameBackBtn");
+const changeNamesBtn = document.querySelector("#changeNamesBtn");
+const renameForm = document.querySelector("#renameForm");
+const renameXInput = document.querySelector("#renameXInput");
+const renameOInput = document.querySelector("#renameOInput");
+const renameError = document.querySelector("#renameError");
+const cancelRenameBtn = document.querySelector("#cancelRenameBtn");
+const leaderboardList = document.querySelector("#leaderboardList");
+const leaderboardEmpty = document.querySelector("#leaderboardEmpty");
 
 const WIN_LINES = [
     [0, 1, 2],
@@ -29,6 +43,12 @@ const COMPUTER = "O";
 const MAX_MARKS = 3;
 const THINK_DELAY_MS = 550;
 const SEARCH_DEPTH = 8;
+const NAME_MAX_LENGTH = 16;
+const LEADERBOARD_LIMIT = 5;
+const LEADERBOARD_STORE_LIMIT = 20;
+const LEADERBOARD_KEY = "ttt-top-winners";
+const PLAYER_NAMES_KEY = "ttt-player-names";
+const DEFAULT_NAMES = { X: "Player X", O: "Player O" };
 
 let board = Array(9).fill("");
 let queues = { X: [], O: [] };
@@ -38,29 +58,62 @@ let gameMode = null;
 let computerThinking = false;
 let computerTimer = null;
 let scores = { X: 0, O: 0 };
+let playerNames = loadPlayerNames();
 
-pvpBtn.addEventListener("click", () => startMode("pvp"));
+pvpBtn.addEventListener("click", showNameScreen);
 pvcBtn.addEventListener("click", () => startMode("pvc"));
 restartBtn.addEventListener("click", startRound);
 backBtn.addEventListener("click", showModeScreen);
+nameBackBtn.addEventListener("click", showModeScreen);
+nameForm.addEventListener("submit", onNameFormSubmit);
+changeNamesBtn.addEventListener("click", openRenameForm);
+renameForm.addEventListener("submit", onRenameFormSubmit);
+cancelRenameBtn.addEventListener("click", closeRenameForm);
 cells.forEach((cell) => cell.addEventListener("click", onCellClick));
+
+renderLeaderboard();
+
+function showNameScreen() {
+    nameXInput.value = playerNames.X === DEFAULT_NAMES.X ? "" : playerNames.X;
+    nameOInput.value = playerNames.O === DEFAULT_NAMES.O ? "" : playerNames.O;
+    nameError.hidden = true;
+    modeScreen.hidden = true;
+    nameScreen.hidden = false;
+    nameXInput.focus();
+}
+
+function onNameFormSubmit(event) {
+    event.preventDefault();
+    const names = readPlayerNames(nameXInput.value, nameOInput.value);
+
+    if (!names) {
+        nameError.hidden = false;
+        return;
+    }
+
+    playerNames = names;
+    savePlayerNames();
+    nameScreen.hidden = true;
+    startMode("pvp");
+}
 
 function startMode(mode) {
     gameMode = mode;
     scores = { X: 0, O: 0 };
+    closeRenameForm();
     updateScoreboard();
+    applyPlayerLabels();
 
     if (mode === "pvp") {
         modeLabel.textContent = "User vs User";
-        scoreXLabel.textContent = "Player X";
-        scoreOLabel.textContent = "Player O";
+        changeNamesBtn.hidden = false;
     } else {
         modeLabel.textContent = "User vs Computer";
-        scoreXLabel.textContent = "You (X)";
-        scoreOLabel.textContent = "Computer";
+        changeNamesBtn.hidden = true;
     }
 
     modeScreen.hidden = true;
+    nameScreen.hidden = true;
     gameScreen.hidden = false;
     startRound();
 }
@@ -70,8 +123,131 @@ function showModeScreen() {
     running = false;
     computerThinking = false;
     gameMode = null;
+    closeRenameForm();
     gameScreen.hidden = true;
+    nameScreen.hidden = true;
     modeScreen.hidden = false;
+    renderLeaderboard();
+}
+
+function openRenameForm() {
+    if (gameMode !== "pvp") {
+        return;
+    }
+
+    renameXInput.value = playerNames.X;
+    renameOInput.value = playerNames.O;
+    renameError.hidden = true;
+    renameForm.hidden = false;
+    changeNamesBtn.hidden = true;
+    renameXInput.focus();
+}
+
+function closeRenameForm() {
+    renameForm.hidden = true;
+    renameError.hidden = true;
+    if (gameMode === "pvp") {
+        changeNamesBtn.hidden = false;
+    }
+}
+
+function onRenameFormSubmit(event) {
+    event.preventDefault();
+    const names = readPlayerNames(renameXInput.value, renameOInput.value);
+
+    if (!names) {
+        renameError.hidden = false;
+        return;
+    }
+
+    playerNames = names;
+    savePlayerNames();
+    applyPlayerLabels();
+    closeRenameForm();
+    refreshTurnStatus();
+}
+
+function readPlayerNames(rawX, rawO) {
+    const nameX = sanitizeName(rawX);
+    const nameO = sanitizeName(rawO);
+
+    if (!nameX || !nameO) {
+        return null;
+    }
+
+    if (nameX.toLowerCase() === nameO.toLowerCase()) {
+        return {
+            X: `${nameX} (X)`,
+            O: `${nameO} (O)`
+        };
+    }
+
+    return { X: nameX, O: nameO };
+}
+
+function sanitizeName(value) {
+    return String(value || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, NAME_MAX_LENGTH + 4);
+}
+
+function loadPlayerNames() {
+    try {
+        const raw = window.localStorage.getItem(PLAYER_NAMES_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+
+        if (!parsed || typeof parsed !== "object") {
+            return { ...DEFAULT_NAMES };
+        }
+
+        return {
+            X: sanitizeName(parsed.X) || DEFAULT_NAMES.X,
+            O: sanitizeName(parsed.O) || DEFAULT_NAMES.O
+        };
+    } catch (error) {
+        return { ...DEFAULT_NAMES };
+    }
+}
+
+function savePlayerNames() {
+    try {
+        window.localStorage.setItem(PLAYER_NAMES_KEY, JSON.stringify(playerNames));
+    } catch (error) {
+        // Ignore storage limits or private-mode blocks.
+    }
+}
+
+function applyPlayerLabels() {
+    if (gameMode === "pvc") {
+        scoreXLabel.textContent = "You (X)";
+        scoreOLabel.textContent = "Computer";
+        return;
+    }
+
+    scoreXLabel.textContent = `${playerNames.X} (X)`;
+    scoreOLabel.textContent = `${playerNames.O} (O)`;
+}
+
+function getPlayerName(mark) {
+    if (gameMode === "pvc") {
+        return mark === HUMAN ? "You" : "Computer";
+    }
+
+    return playerNames[mark] || DEFAULT_NAMES[mark];
+}
+
+function refreshTurnStatus() {
+    if (!running) {
+        return;
+    }
+
+    if (gameMode === "pvc") {
+        setStatus(computerThinking ? "Computer is thinking..." : "Your turn", computerThinking ? "thinking" : undefined);
+        return;
+    }
+
+    setStatus(`${getPlayerName(currentPlayer)}'s turn`);
 }
 
 function startRound() {
@@ -91,7 +267,7 @@ function startRound() {
         cell.setAttribute("aria-label", `Cell ${index + 1}`);
     });
 
-    setStatus(gameMode === "pvc" ? "Your turn" : `${currentPlayer}'s turn`);
+    refreshTurnStatus();
 }
 
 function onCellClick(event) {
@@ -121,7 +297,7 @@ function onCellClick(event) {
         return;
     }
 
-    setStatus(`${currentPlayer}'s turn`);
+    refreshTurnStatus();
 }
 
 function queueComputerMove() {
@@ -312,7 +488,8 @@ function finishRound(result) {
     if (gameMode === "pvc") {
         setStatus(result.winner === HUMAN ? "You win!" : "Computer wins!", "win");
     } else {
-        setStatus(`${result.winner} wins!`, "win");
+        setStatus(`${getPlayerName(result.winner)} wins!`, "win");
+        recordWin(getPlayerName(result.winner));
     }
 
     updateScoreboard();
@@ -335,6 +512,98 @@ function setStatus(message, tone) {
 function updateScoreboard() {
     scoreXEl.textContent = String(scores.X);
     scoreOEl.textContent = String(scores.O);
+}
+
+function recordWin(playerName) {
+    const name = sanitizeName(playerName);
+    if (!name) {
+        return;
+    }
+
+    const winners = loadLeaderboard();
+    const existing = winners.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+
+    if (existing) {
+        existing.wins += 1;
+        existing.name = name;
+    } else {
+        winners.push({ name, wins: 1 });
+    }
+
+    saveLeaderboard(winners);
+}
+
+function loadLeaderboard() {
+    try {
+        const raw = window.localStorage.getItem(LEADERBOARD_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+
+        if (!Array.isArray(parsed)) {
+            return [];
+        }
+
+        return parsed
+            .filter((entry) => entry && typeof entry.name === "string" && Number.isFinite(entry.wins))
+            .map((entry) => ({
+                name: sanitizeName(entry.name),
+                wins: Math.max(0, Math.floor(entry.wins))
+            }))
+            .filter((entry) => entry.name && entry.wins > 0);
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveLeaderboard(winners) {
+    const ranked = rankWinners(winners).slice(0, LEADERBOARD_STORE_LIMIT);
+
+    try {
+        window.localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(ranked));
+    } catch (error) {
+        // Ignore storage limits or private-mode blocks.
+    }
+}
+
+function rankWinners(winners) {
+    return winners.slice().sort((a, b) => {
+        if (b.wins !== a.wins) {
+            return b.wins - a.wins;
+        }
+
+        return a.name.localeCompare(b.name);
+    });
+}
+
+function renderLeaderboard() {
+    const topWinners = rankWinners(loadLeaderboard()).slice(0, LEADERBOARD_LIMIT);
+    leaderboardList.innerHTML = "";
+
+    if (topWinners.length === 0) {
+        leaderboardEmpty.hidden = false;
+        return;
+    }
+
+    leaderboardEmpty.hidden = true;
+
+    topWinners.forEach((entry, index) => {
+        const item = document.createElement("li");
+        item.className = "leaderboard-item";
+
+        const rank = document.createElement("span");
+        rank.className = "leaderboard-rank";
+        rank.textContent = String(index + 1);
+
+        const name = document.createElement("span");
+        name.className = "leaderboard-name";
+        name.textContent = entry.name;
+
+        const wins = document.createElement("span");
+        wins.className = "leaderboard-wins";
+        wins.textContent = entry.wins === 1 ? "1 win" : `${entry.wins} wins`;
+
+        item.append(rank, name, wins);
+        leaderboardList.append(item);
+    });
 }
 
 function clearComputerTimer() {
